@@ -1,1 +1,339 @@
-.
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-brand-name>Chic & Elegance</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">
+        <img data-brand-logo alt="Logo" style="display:none" />
+        <span data-brand-name>Chic & Elegance</span>
+      </a>
+
+      <div class="topbar-actions">
+        <div class="lang-switch" aria-label="Language selector">
+          <button class="lang-btn" data-lang="ar">AR</button>
+          <button class="lang-btn" data-lang="fr">FR</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+        </div>
+
+        <button class="icon-btn" id="openCartBtn" aria-label="Cart">
+          🛍️
+          <span class="badge-count" data-cart-count>0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero Banner -->
+    <section id="heroSection"></section>
+    <div class="dots" id="heroDots"></div>
+
+    <!-- Popular Section -->
+    <div class="section-head">
+      <h2 class="section-title" id="popularTitle">الأكثر مبيعاً</h2>
+      <button class="link-muted" id="resetFilterBtn">عرض الكل</button>
+    </div>
+    <section class="grid-2" id="popularGrid"></section>
+
+    <!-- Categories & Catalog -->
+    <div class="section-head">
+      <h2 class="section-title" id="catalogTitle">التشكيلة</h2>
+    </div>
+    <div class="cat-strip" id="categoryStrip"></div>
+
+    <div id="searchBoxWrap" style="display:none; margin: 12px 0;">
+      <input type="search" id="searchInput" class="input" placeholder="ابحث عن منتج..." />
+    </div>
+
+    <section class="grid-2" id="catalogGrid" style="margin-top: 12px;"></section>
+  </main>
+
+  <!-- Floating Bottom Nav -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="navHome">🏠 <span data-i18n="home">الرئيسية</span></button>
+    <button class="nav-item" id="navSearch">🔍 <span data-i18n="search">بحث</span></button>
+    <button class="nav-item" id="navFavs">🤍 <span data-i18n="favorites">المفضلة</span></button>
+    <a class="nav-item" href="admin.html">⚙️ <span data-i18n="account">الإدارة</span></a>
+  </nav>
+
+  <!-- Cart Drawer -->
+  <div class="drawer-backdrop" id="cartDrawer">
+    <div class="drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="cartHeading">سلة التسوق</h3>
+        <button class="icon-btn" id="closeCartBtn">✕</button>
+      </div>
+      <div id="cartItems"></div>
+      <div id="cartCheckoutBox" style="display:none; border-top:1px solid var(--line); padding-top:12px;">
+        <strong id="cartTotalText"></strong>
+        <form id="cartOrderForm" class="form-grid">
+          <input class="input" name="customer_name" required id="cName" />
+          <input class="input" name="phone" required id="cPhone" />
+          <input class="input" name="wilaya" required id="cWilaya" />
+          <input class="input" name="commune" id="cCommune" />
+          <button type="submit" class="btn-primary" id="cSubmit"></button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    let activeCategory = "all";
+    let onlyFavs = false;
+    let heroIndex = 0;
+
+    function productCardHTML(p) {
+      const favs = getFavs();
+      const isFav = favs.includes(Number(p.id));
+      const img = (p.images && p.images[0]) || "";
+      const title = pickLocalized(p, "title");
+      return `
+        <article class="product-card">
+          <div class="product-img-wrap">
+            <a href="product.html?id=${p.id}">
+              <img src="${img}" alt="${title}" loading="lazy" />
+            </a>
+            <button class="fav-btn ${isFav ? "active" : ""}" data-fav="${p.id}" aria-label="Favorite">♥</button>
+          </div>
+          <a href="product.html?id=${p.id}" class="product-title">${title}</a>
+          <div class="product-price-row">
+            <span class="price-now">${formatPrice(p.price)}</span>
+            ${p.old_price ? `<span class="price-old">${formatPrice(p.old_price)}</span>` : ""}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderHero() {
+      const settings = getSettings();
+      const products = getProducts();
+      if (!products.length) return;
+      const featured = [
+        products.find((p) => Number(p.id) === Number(settings.heroProductId)) || products[0],
+        ...products.filter((p) => Number(p.id) !== Number(settings.heroProductId)).slice(0, 2)
+      ];
+      const current = featured[heroIndex % featured.length];
+      const title = settings[`heroTitle_${getLang()}`] || settings.heroTitle_ar;
+      const sub = settings[`heroSub_${getLang()}`] || settings.heroSub_ar;
+      const thumbs = (current.images || []).slice(0, 3).map((src) => `<img src="${src}" alt="" />`).join("");
+
+      document.getElementById("heroSection").innerHTML = `
+        <div class="hero-card">
+          <div>
+            <h1 class="hero-title">${title}</h1>
+            <p class="hero-sub">${sub}</p>
+            <div class="hero-thumbs">${thumbs}</div>
+            <a href="product.html?id=${current.id}" class="hero-cta">${t("details")} →</a>
+          </div>
+          <div class="hero-media">
+            <a href="product.html?id=${current.id}">
+              <img src="${(current.images && current.images[0]) || ""}" alt="${title}" />
+            </a>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("heroDots").innerHTML = featured
+        .map((_, i) => `<button class="dot ${i === heroIndex % featured.length ? "active" : ""}" data-dot="${i}"></button>`)
+        .join("");
+
+      document.querySelectorAll("[data-dot]").forEach((btn) => {
+        btn.onclick = () => {
+          heroIndex = Number(btn.dataset.dot);
+          renderHero();
+        };
+      });
+    }
+
+    function renderCategories() {
+      const cats = getCategories();
+      const strip = document.getElementById("categoryStrip");
+      strip.innerHTML = `
+        <button class="cat-pill ${activeCategory === "all" ? "active" : ""}" data-cat="all">${t("allCats")}</button>
+        ${cats.map((c) => `
+          <button class="cat-pill ${String(activeCategory) === String(c.id) ? "active" : ""}" data-cat="${c.id}">
+            ${pickLocalized(c, "name")}
+          </button>
+        `).join("")}
+      `;
+      strip.querySelectorAll(".cat-pill").forEach((btn) => {
+        btn.onclick = () => {
+          activeCategory = btn.dataset.cat;
+          onlyFavs = false;
+          renderAll();
+        };
+      });
+    }
+
+    function bindFavEvents() {
+      document.querySelectorAll("[data-fav]").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.preventDefault();
+          toggleFav(btn.dataset.fav);
+          renderAll();
+        };
+      });
+    }
+
+    function renderCatalog() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const favs = getFavs();
+      let list = getProducts();
+
+      const popular = list.filter((p) => Number(p.is_popular) === 1);
+      document.getElementById("popularGrid").innerHTML = popular.map(productCardHTML).join("");
+
+      if (onlyFavs) {
+        list = list.filter((p) => favs.includes(Number(p.id)));
+      }
+      if (activeCategory !== "all") {
+        list = list.filter((p) => String(p.category_id) === String(activeCategory));
+      }
+      if (q) {
+        list = list.filter((p) =>
+          [p.title_ar, p.title_fr, p.title_en].some((v) => (v || "").toLowerCase().includes(q))
+        );
+      }
+
+      document.getElementById("catalogGrid").innerHTML = list.map(productCardHTML).join("");
+      bindFavEvents();
+    }
+
+    function renderCart() {
+      const cart = getCart();
+      const products = getProducts();
+      const wrap = document.getElementById("cartItems");
+      const box = document.getElementById("cartCheckoutBox");
+
+      document.getElementById("cartHeading").textContent = t("cartTitle");
+      document.getElementById("cName").placeholder = t("fullName");
+      document.getElementById("cPhone").placeholder = t("phone");
+      document.getElementById("cWilaya").placeholder = t("wilaya");
+      document.getElementById("cCommune").placeholder = t("commune");
+      document.getElementById("cSubmit").textContent = t("submitOrder");
+
+      if (!cart.length) {
+        wrap.innerHTML = `<p style="color:var(--muted); margin-top:16px;">${t("emptyCart")}</p>`;
+        box.style.display = "none";
+        return;
+      }
+
+      let total = 0;
+      wrap.innerHTML = cart.map((item, idx) => {
+        const p = products.find((x) => Number(x.id) === Number(item.productId));
+        if (!p) return "";
+        const lineTotal = Number(p.price) * Number(item.qty);
+        total += lineTotal;
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line);">
+            <div>
+              <div style="font-weight:700;">${pickLocalized(p, "title")}</div>
+              <div style="font-size:0.82rem; color:var(--muted);">${item.size} × ${item.qty}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <strong>${formatPrice(lineTotal)}</strong>
+              <button class="icon-btn" style="width:30px;height:30px;" data-rm="${idx}">🗑</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      wrap.querySelectorAll("[data-rm]").forEach((btn) => {
+        btn.onclick = () => {
+          const next = getCart();
+          next.splice(Number(btn.dataset.rm), 1);
+          saveCart(next);
+          renderCart();
+        };
+      });
+
+      document.getElementById("cartTotalText").textContent = `${t("totalPrice")}: ${formatPrice(total)}`;
+      box.style.display = "block";
+    }
+
+    function renderLabels() {
+      document.getElementById("popularTitle").textContent = t("popular");
+      document.getElementById("resetFilterBtn").textContent = t("seeAll");
+      document.getElementById("searchInput").placeholder = t("searchPlaceholder");
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+    }
+
+    function renderAll() {
+      renderBrandHeader();
+      renderLabels();
+      renderHero();
+      renderCategories();
+      renderCatalog();
+      renderCart();
+    }
+
+    document.getElementById("openCartBtn").onclick = () => {
+      renderCart();
+      document.getElementById("cartDrawer").classList.add("open");
+    };
+    document.getElementById("closeCartBtn").onclick = () => {
+      document.getElementById("cartDrawer").classList.remove("open");
+    };
+    document.getElementById("resetFilterBtn").onclick = () => {
+      activeCategory = "all";
+      onlyFavs = false;
+      document.getElementById("searchInput").value = "";
+      renderAll();
+    };
+    document.getElementById("navHome").onclick = () => {
+      onlyFavs = false;
+      activeCategory = "all";
+      document.getElementById("searchBoxWrap").style.display = "none";
+      renderAll();
+    };
+    document.getElementById("navSearch").onclick = () => {
+      const wrap = document.getElementById("searchBoxWrap");
+      wrap.style.display = wrap.style.display === "none" ? "block" : "none";
+      document.getElementById("searchInput").focus();
+    };
+    document.getElementById("navFavs").onclick = () => {
+      onlyFavs = !onlyFavs;
+      renderCatalog();
+    };
+    document.getElementById("searchInput").oninput = renderCatalog;
+
+    document.getElementById("cartOrderForm").onsubmit = (e) => {
+      e.preventDefault();
+      const cart = getCart();
+      const products = getProducts();
+      const total = cart.reduce((sum, i) => {
+        const p = products.find((x) => Number(x.id) === Number(i.productId));
+        return sum + (p ? Number(p.price) * Number(i.qty) : 0);
+      }, 0);
+      const fd = new FormData(e.target);
+      saveLocalOrder({
+        source: "cart",
+        customer_name: fd.get("customer_name"),
+        phone: fd.get("phone"),
+        wilaya: fd.get("wilaya"),
+        commune: fd.get("commune"),
+        items: cart,
+        total_price: total
+      });
+      saveCart([]);
+      e.target.reset();
+      renderCart();
+      document.getElementById("cartDrawer").classList.remove("open");
+      showToast(t("orderSuccess"));
+    };
+
+    window.addEventListener("langchange", renderAll);
+    document.addEventListener("DOMContentLoaded", renderAll);
+  </script>
+</body>
+</html>
