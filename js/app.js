@@ -29,10 +29,10 @@ const DEFAULT_SETTINGS = {
 };
 
 const DEFAULT_CATEGORIES = [
-  { id: 1, name_ar: "حقائب", name_fr: "Sacs", name_en: "Bags" },
-  { id: 2, name_ar: "إكسسوارات", name_fr: "Accessoires", name_en: "Accessories" },
-  { id: 3, name_ar: "مجوهرات", name_fr: "Bijoux", name_en: "Jewelry" },
-  { id: 4, name_ar: "هدايا", name_fr: "Cadeaux", name_en: "Gifts" }
+  { id: 1, name_ar: "حقائب", name_fr: "Sacs", name_en: "Bags", status: "active", is_sub: false },
+  { id: 2, name_ar: "إكسسوارات", name_fr: "Accessoires", name_en: "Accessories", status: "active", is_sub: false },
+  { id: 3, name_ar: "مجوهرات", name_fr: "Bijoux", name_en: "Jewelry", status: "active", is_sub: false },
+  { id: 4, name_ar: "هدايا", name_fr: "Cadeaux", name_en: "Gifts", status: "active", is_sub: false }
 ];
 
 const DEFAULT_PRODUCTS = [
@@ -52,6 +52,8 @@ const DEFAULT_PRODUCTS = [
     badge_en: "New",
     discount_label: "-22%",
     is_popular: 1,
+    status: "active",
+    stock: 25,
     sizes: ["S", "M", "L"],
     images: [
       "https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=900&q=80",
@@ -74,6 +76,8 @@ const DEFAULT_PRODUCTS = [
     badge_en: "Popular",
     discount_label: "-20%",
     is_popular: 1,
+    status: "active",
+    stock: 30,
     sizes: ["Standard"],
     images: [
       "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=900&q=80"
@@ -95,6 +99,8 @@ const DEFAULT_PRODUCTS = [
     badge_en: "New",
     discount_label: "",
     is_popular: 1,
+    status: "active",
+    stock: 18,
     sizes: ["One Size"],
     images: [
       "https://images.unsplash.com/photo-1517646331032-9e8563c520a1?auto=format&fit=crop&w=900&q=80"
@@ -116,6 +122,8 @@ const DEFAULT_PRODUCTS = [
     badge_en: "Deal",
     discount_label: "-19%",
     is_popular: 0,
+    status: "active",
+    stock: 12,
     sizes: ["M", "L"],
     images: [
       "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?auto=format&fit=crop&w=900&q=80"
@@ -199,7 +207,7 @@ function addToCart(productId, size = "M", qty = 1) {
     });
   }
   saveCart(cart);
-  showToast(t("addedToCart"));
+  showToast(typeof t === "function" ? t("addedToCart") : "Added to cart");
 }
 
 function getFavs() {
@@ -220,6 +228,7 @@ function saveLocalOrder(order) {
   orders.unshift({
     id: Date.now(),
     status: "pending",
+    is_spam: false,
     created_at: new Date().toISOString(),
     ...order
   });
@@ -255,6 +264,13 @@ function getShippingConfig() {
     },
     ...readStore(EXTRA_KEYS.shipping, {})
   };
+}
+
+function getShippingFee(wilayaName, mode = "home") {
+  const cfg = getShippingConfig();
+  const wFees = cfg.wilayas && cfg.wilayas[wilayaName];
+  if (wFees && typeof wFees[mode] !== "undefined") return Number(wFees[mode]) || 0;
+  return mode === "office" ? Number(cfg.defaultOfficeFee || 0) : Number(cfg.defaultHomeFee || 0);
 }
 
 function getPixelsConfig() {
@@ -305,6 +321,22 @@ function applyThemeConfig() {
   }
 }
 
+function injectPixelsOnce() {
+  const px = getPixelsConfig();
+  if (px.metaPixelId && !document.getElementById("meta-px-script")) {
+    const s = document.createElement("script");
+    s.id = "meta-px-script";
+    s.textContent = `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${String(px.metaPixelId).replace(/'/g, "")}');fbq('track','PageView');`;
+    document.head.appendChild(s);
+  }
+  if (px.tiktokPixelId && !document.getElementById("tt-px-script")) {
+    const s = document.createElement("script");
+    s.id = "tt-px-script";
+    s.textContent = `!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"];ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e};ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{};ttq._i[e]=[];ttq._i[e]._u=i;ttq._t=ttq._t||{};ttq._t[e]=+new Date;var o=d.createElement("script");o.type="text/javascript";o.async=!0;o.src=i+"?sdkid="+e+"&lib="+t;var a=d.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};ttq.load('${String(px.tiktokPixelId).replace(/'/g, "")}');ttq.page();}(window,document,'ttq');`;
+    document.head.appendChild(s);
+  }
+}
+
 function formatPrice(amount) {
   const currency = getSettings().currency || "DZD";
   return `${Number(amount || 0).toLocaleString()} ${currency}`;
@@ -333,6 +365,7 @@ function renderBrandHeader() {
 }
 
 function renderLangButtons() {
+  if (typeof getLang !== "function" || typeof setLang !== "function") return;
   const lang = getLang();
   document.querySelectorAll(".lang-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.lang === lang);
@@ -355,6 +388,7 @@ function showToast(message) {
 
 document.addEventListener("DOMContentLoaded", () => {
   applyThemeConfig();
+  injectPixelsOnce();
   renderBrandHeader();
   renderLangButtons();
   updateCartBadge();
