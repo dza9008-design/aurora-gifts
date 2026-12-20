@@ -7,6 +7,14 @@ const STORE_KEYS = {
   orders: "store_orders_v1"
 };
 
+const EXTRA_KEYS = {
+  theme: "store_theme_v1",
+  shipping: "store_shipping_v1",
+  pixels: "store_pixels_v1",
+  addons: "store_addons_v1",
+  abandoned: "store_abandoned_v1"
+};
+
 const DEFAULT_SETTINGS = {
   storeName: "Chic & Elegance",
   logoUrl: "",
@@ -222,6 +230,81 @@ function getLocalOrders() {
   return readStore(STORE_KEYS.orders, []);
 }
 
+function getThemeConfig() {
+  return {
+    accentColor: "#0e0e10",
+    cardRadius: "20",
+    showHero: true,
+    showPopular: true,
+    showCategories: true,
+    ...readStore(EXTRA_KEYS.theme, {})
+  };
+}
+
+function getShippingConfig() {
+  return {
+    defaultHomeFee: 700,
+    defaultOfficeFee: 450,
+    freeShippingMin: 0,
+    wilayas: {
+      "16 - الجزائر": { home: 500, office: 300 },
+      "31 - وهران": { home: 700, office: 450 },
+      "48 - غليزان": { home: 650, office: 400 },
+      "28 - المسيلة": { home: 700, office: 450 },
+      "29 - معسكر": { home: 650, office: 400 }
+    },
+    ...readStore(EXTRA_KEYS.shipping, {})
+  };
+}
+
+function getPixelsConfig() {
+  return {
+    metaPixelId: "",
+    tiktokPixelId: "",
+    gaId: "",
+    capiEnabled: false,
+    ...readStore(EXTRA_KEYS.pixels, {})
+  };
+}
+
+function getAddonsConfig() {
+  return {
+    whatsappNumber: "",
+    whatsappDirectOrder: true,
+    codConfirmPopup: true,
+    freeDeliveryBadge: false,
+    ...readStore(EXTRA_KEYS.addons, {})
+  };
+}
+
+function getAbandonedCarts() {
+  const saved = readStore(EXTRA_KEYS.abandoned, null);
+  if (Array.isArray(saved)) return saved;
+  const current = getCart();
+  if (!current.length) return [];
+  return [
+    {
+      id: "live-cart",
+      phone: "غير مسجل",
+      wilaya: "—",
+      items: current,
+      total: current.reduce((s, i) => s + Number(i.price || 0) * Number(i.qty || 1), 0),
+      updated_at: new Date().toISOString()
+    }
+  ];
+}
+
+function applyThemeConfig() {
+  const theme = getThemeConfig();
+  const root = document.documentElement;
+  if (theme.accentColor) {
+    root.style.setProperty("--ink", theme.accentColor);
+  }
+  if (theme.cardRadius) {
+    root.style.setProperty("--radius-card", `${Number(theme.cardRadius) || 20}px`);
+  }
+}
+
 function formatPrice(amount) {
   const currency = getSettings().currency || "DZD";
   return `${Number(amount || 0).toLocaleString()} ${currency}`;
@@ -271,6 +354,7 @@ function showToast(message) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  applyThemeConfig();
   renderBrandHeader();
   renderLangButtons();
   updateCartBadge();
