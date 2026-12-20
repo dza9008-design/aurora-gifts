@@ -115,17 +115,41 @@ const DEFAULT_PRODUCTS = [
   }
 ];
 
+function cloneFallback(fallback) {
+  try {
+    return typeof structuredClone === "function"
+      ? structuredClone(fallback)
+      : JSON.parse(JSON.stringify(fallback));
+  } catch {
+    return JSON.parse(JSON.stringify(fallback));
+  }
+}
+
 function readStore(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : structuredClone(fallback);
+    if (!raw) return cloneFallback(fallback);
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(fallback) && !Array.isArray(parsed)) {
+      return cloneFallback(fallback);
+    }
+    if (!Array.isArray(fallback) && typeof fallback === "object" && fallback !== null) {
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        return cloneFallback(fallback);
+      }
+    }
+    return parsed;
   } catch {
-    return structuredClone(fallback);
+    return cloneFallback(fallback);
   }
 }
 
 function writeStore(key, value) {
-  localStorage.setItem(key, JSON.stringify(value));
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // تجاهل أخطاء التخزين في الوضع الخاص
+  }
 }
 
 function getSettings() {
@@ -133,11 +157,13 @@ function getSettings() {
 }
 
 function getCategories() {
-  return readStore(STORE_KEYS.categories, DEFAULT_CATEGORIES);
+  const cats = readStore(STORE_KEYS.categories, DEFAULT_CATEGORIES);
+  return Array.isArray(cats) && cats.length ? cats : cloneFallback(DEFAULT_CATEGORIES);
 }
 
 function getProducts() {
-  return readStore(STORE_KEYS.products, DEFAULT_PRODUCTS);
+  const prods = readStore(STORE_KEYS.products, DEFAULT_PRODUCTS);
+  return Array.isArray(prods) && prods.length ? prods : cloneFallback(DEFAULT_PRODUCTS);
 }
 
 function getCart() {
@@ -153,14 +179,14 @@ function addToCart(productId, size = "M", qty = 1) {
   const product = getProducts().find((p) => Number(p.id) === Number(productId));
   if (!product) return;
   const cart = getCart();
-  const idx = cart.findIndex((i) => i.productId === product.id && i.size === size);
+  const idx = cart.findIndex((i) => Number(i.productId) === Number(product.id) && i.size === size);
   if (idx >= 0) {
-    cart[idx].qty += qty;
+    cart[idx].qty = Number(cart[idx].qty || 0) + Number(qty || 1);
   } else {
     cart.push({
       productId: product.id,
       size,
-      qty,
+      qty: Number(qty || 1),
       price: Number(product.price)
     });
   }
