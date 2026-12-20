@@ -3,16 +3,133 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin — <span data-brand-name>Chic & Elegance</span></title>
-  <link rel="stylesheet" href="css/style.css" />
+  <title>Admin — Chic & Elegance</title>
+  <link rel="stylesheet" href="css/style.css?v=2" />
+  <style>
+    .admin-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .menu-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 1.2rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .admin-shell {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    @media (min-width: 860px) {
+      .admin-shell {
+        grid-template-columns: 250px 1fr;
+        align-items: start;
+      }
+      .menu-btn {
+        display: none;
+      }
+    }
+    .sidebar-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .side-link {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 12px 14px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      text-align: start;
+    }
+    .side-link.active {
+      background: var(--ink);
+      color: #fff;
+    }
+    .side-badge {
+      background: rgba(128, 128, 128, 0.18);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+    }
+    .drawer-backdrop.admin-drawer {
+      justify-content: flex-start;
+    }
+    .admin-drawer .drawer {
+      width: min(300px, 86vw);
+      gap: 8px;
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .section-block {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      margin-top: 6px;
+      grid-column: 1 / -1;
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kpi-box {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .kpi-num {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+    .tabs {
+      display: none;
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a href="index.html" class="brand">
-        <img data-brand-logo alt="Logo" style="display:none" />
-        <span data-brand-name>Chic & Elegance</span>
-      </a>
+      <div class="admin-header-left">
+        <button type="button" class="menu-btn" id="openSidebarBtn" aria-label="Menu">☰</button>
+        <a href="index.html" class="brand" style="white-space:nowrap; font-size:0.98rem;">
+          <img data-brand-logo alt="Logo" style="display:none" />
+          <span data-brand-name>Chic & Elegance</span>
+        </a>
+      </div>
+
       <div class="topbar-actions">
         <div class="lang-switch">
           <button class="lang-btn" data-lang="ar">AR</button>
@@ -24,9 +141,26 @@
     </div>
   </header>
 
-  <main class="container">
-    <h1 style="font-size:1.35rem;font-weight:800;margin-top:16px;">لوحة التحكم</h1>
+  <!-- Mobile Sidebar Drawer -->
+  <div class="drawer-backdrop admin-drawer" id="sidebarDrawer">
+    <div class="drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong>قائمة التحكم</strong>
+        <button type="button" class="icon-btn" id="closeSidebarBtn" aria-label="Close">✕</button>
+      </div>
+      <div id="mobileNavMount"></div>
+    </div>
+  </div>
 
+  <main class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; gap:10px; flex-wrap:wrap;">
+      <div>
+        <h1 style="font-size:1.35rem;font-weight:800;">لوحة التحكم</h1>
+        <p style="font-size:0.84rem;color:var(--muted);" id="activeSectionSub">إدارة إعدادات المتجر والواجهة</p>
+      </div>
+    </div>
+
+    <!-- Keep tab-btn hooks for admin.js compatibility -->
     <div class="tabs">
       <button class="tab-btn active" data-tab="tabSettings">الإعدادات</button>
       <button class="tab-btn" data-tab="tabCategories">الفئات</button>
@@ -34,77 +168,309 @@
       <button class="tab-btn" data-tab="tabOrders">الطلبات</button>
     </div>
 
-    <!-- Settings Tab -->
-    <section id="tabSettings" class="tab-panel admin-card">
-      <form id="settingsForm" class="form-grid two">
-        <input class="input" name="storeName" placeholder="اسم المتجر" required />
-        <input class="input" name="currency" placeholder="العملة (مثال: DZD)" required />
-        <input class="input" name="logoUrl" placeholder="رابط الشعار (اختياري)" style="grid-column:1/-1" />
+    <div class="admin-shell">
+      <!-- Desktop Sidebar -->
+      <aside class="sidebar-panel" id="desktopNavMount" style="display:none;"></aside>
 
-        <input class="input" name="heroTitle_ar" placeholder="عنوان البانر (عربي)" />
-        <input class="input" name="heroTitle_fr" placeholder="Titre Hero (FR)" />
-        <input class="input" name="heroTitle_en" placeholder="Hero Title (EN)" style="grid-column:1/-1" />
+      <!-- Main Content -->
+      <div>
+        <!-- Overview / KPIs -->
+        <section id="tabOverview" class="tab-panel admin-card" style="display:none;">
+          <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:12px;">نظرة سريعة</h2>
+          <div class="kpi-grid" id="kpiGrid"></div>
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-primary" style="height:42px;padding:0 18px;" data-jump="tabProducts">+ إضافة منتج</button>
+            <button type="button" class="btn-secondary" style="height:42px;padding:0 18px;" data-jump="tabOrders">عرض الطلبات</button>
+          </div>
+        </section>
 
-        <input class="input" name="heroSub_ar" placeholder="وصف البانر (عربي)" />
-        <input class="input" name="heroSub_fr" placeholder="Sous-titre Hero (FR)" />
-        <input class="input" name="heroSub_en" placeholder="Hero Subtitle (EN)" style="grid-column:1/-1" />
+        <!-- Settings Tab -->
+        <section id="tabSettings" class="tab-panel admin-card">
+          <form id="settingsForm" class="form-grid two">
+            <div class="section-block">الهوية والعملة</div>
+            <div class="field-group">
+              <label class="field-label">اسم المتجر</label>
+              <input class="input" name="storeName" placeholder="Chic & Elegance" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label">العملة</label>
+              <input class="input" name="currency" placeholder="DZD" required />
+            </div>
+            <div class="field-group" style="grid-column:1/-1">
+              <label class="field-label">رابط الشعار (اختياري)</label>
+              <input class="input" name="logoUrl" placeholder="https://..." />
+            </div>
 
-        <select class="input" id="heroProductSelect" style="grid-column:1/-1"></select>
-        <button type="submit" class="btn-primary" style="grid-column:1/-1">حفظ الإعدادات</button>
-      </form>
-    </section>
+            <div class="section-block">نصوص البانر الرئيسي (3 لغات)</div>
+            <div class="field-group">
+              <label class="field-label">عنوان البانر (عربي)</label>
+              <input class="input" name="heroTitle_ar" placeholder="تشكيلة مختارة بعناية" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">Titre Hero (FR)</label>
+              <input class="input" name="heroTitle_fr" placeholder="Sélection exclusive" />
+            </div>
+            <div class="field-group" style="grid-column:1/-1">
+              <label class="field-label">Hero Title (EN)</label>
+              <input class="input" name="heroTitle_en" placeholder="Curated Essentials" />
+            </div>
 
-    <!-- Categories Tab -->
-    <section id="tabCategories" class="tab-panel admin-card" style="display:none;">
-      <form id="categoryForm" class="form-grid two">
-        <input class="input" name="name_ar" placeholder="اسم الفئة (عربي)" required />
-        <input class="input" name="name_fr" placeholder="Catégorie (FR)" required />
-        <input class="input" name="name_en" placeholder="Category (EN)" required />
-        <button type="submit" class="btn-primary">إضافة فئة</button>
-      </form>
-      <div id="categoriesList" style="margin-top:14px;"></div>
-    </section>
+            <div class="field-group">
+              <label class="field-label">وصف البانر (عربي)</label>
+              <input class="input" name="heroSub_ar" placeholder="وصف مختصر" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">Sous-titre Hero (FR)</label>
+              <input class="input" name="heroSub_fr" placeholder="Description FR" />
+            </div>
+            <div class="field-group" style="grid-column:1/-1">
+              <label class="field-label">Hero Subtitle (EN)</label>
+              <input class="input" name="heroSub_en" placeholder="Description EN" />
+            </div>
 
-    <!-- Products Tab -->
-    <section id="tabProducts" class="tab-panel admin-card" style="display:none;">
-      <form id="productForm" class="form-grid two">
-        <select class="input" name="category_id" id="prodCategorySelect"></select>
-        <input class="input" name="price" type="number" step="0.01" placeholder="السعر" required />
-        <input class="input" name="old_price" type="number" step="0.01" placeholder="السعر القديم (اختياري)" />
-        <input class="input" name="discount_label" placeholder="وسم الخصم (مثال: -25%)" />
+            <div class="field-group" style="grid-column:1/-1">
+              <label class="field-label">المنتج المميز في البانر</label>
+              <select class="input" id="heroProductSelect"></select>
+            </div>
+            <button type="submit" class="btn-primary" style="grid-column:1/-1">حفظ الإعدادات</button>
+          </form>
+        </section>
 
-        <input class="input" name="title_ar" placeholder="اسم المنتج (عربي)" required />
-        <input class="input" name="title_fr" placeholder="Titre produit (FR)" required />
-        <input class="input" name="title_en" placeholder="Product Title (EN)" required />
+        <!-- Categories Tab -->
+        <section id="tabCategories" class="tab-panel admin-card" style="display:none;">
+          <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:10px;">إدارة الفئات</h2>
+          <form id="categoryForm" class="form-grid two">
+            <div class="field-group">
+              <label class="field-label">اسم الفئة (عربي)</label>
+              <input class="input" name="name_ar" placeholder="حقائب" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label">Catégorie (FR)</label>
+              <input class="input" name="name_fr" placeholder="Sacs" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label">Category (EN)</label>
+              <input class="input" name="name_en" placeholder="Bags" required />
+            </div>
+            <div class="field-group" style="justify-content:flex-end;">
+              <button type="submit" class="btn-primary">إضافة فئة</button>
+            </div>
+          </form>
+          <div id="categoriesList" style="margin-top:14px;"></div>
+        </section>
 
-        <textarea class="input" name="description_ar" placeholder="الوصف (عربي)"></textarea>
-        <textarea class="input" name="description_fr" placeholder="Description (FR)"></textarea>
-        <textarea class="input" name="description_en" placeholder="Description (EN)" style="grid-column:1/-1"></textarea>
+        <!-- Products Tab -->
+        <section id="tabProducts" class="tab-panel admin-card" style="display:none;">
+          <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:10px;">إضافة وإدارة المنتجات</h2>
+          <form id="productForm" class="form-grid two">
+            <div class="field-group">
+              <label class="field-label">الفئة</label>
+              <select class="input" name="category_id" id="prodCategorySelect"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label">السعر</label>
+              <input class="input" name="price" type="number" step="0.01" placeholder="4800" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label">السعر القديم (اختياري)</label>
+              <input class="input" name="old_price" type="number" step="0.01" placeholder="6200" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">وسم الخصم</label>
+              <input class="input" name="discount_label" placeholder="-22%" />
+            </div>
 
-        <input class="input" name="badge_ar" placeholder="وسم جديد (عربي)" />
-        <input class="input" name="badge_fr" placeholder="Badge (FR)" />
-        <input class="input" name="badge_en" placeholder="Badge (EN)" />
+            <div class="field-group">
+              <label class="field-label">اسم المنتج (عربي)</label>
+              <input class="input" name="title_ar" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label">Titre produit (FR)</label>
+              <input class="input" name="title_fr" required />
+            </div>
+            <div class="field-group" style="grid-column:1/-1">
+              <label class="field-label">Product Title (EN)</label>
+              <input class="input" name="title_en" required />
+            </div>
 
-        <input class="input" name="sizes" placeholder="المقاسات مفصولة بفاصلة (S,M,L,XL)" />
-        <input class="input" name="images" placeholder="روابط الصور مفصولة بفاصلة" style="grid-column:1/-1" />
+            <div class="field-group">
+              <label class="field-label">الوصف (عربي)</label>
+              <textarea class="input" name="description_ar"></textarea>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Description (FR)</label>
+              <textarea class="input" name="description_fr"></textarea>
+            </div>
+            <div class="field-group" style="grid-column:1/-1">
+              <label class="field-label">Description (EN)</label>
+              <textarea class="input" name="description_en"></textarea>
+            </div>
 
-        <label style="display:flex;align-items:center;gap:8px;grid-column:1/-1;">
-          <input type="checkbox" name="is_popular" /> ضمن الأكثر مبيعاً (Popular)
-        </label>
-        <button type="submit" class="btn-primary" style="grid-column:1/-1">إضافة منتج</button>
-      </form>
+            <div class="field-group">
+              <label class="field-label">وسم جديد (عربي)</label>
+              <input class="input" name="badge_ar" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">Badge (FR)</label>
+              <input class="input" name="badge_fr" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">Badge (EN)</label>
+              <input class="input" name="badge_en" />
+            </div>
+            <div class="field-group">
+              <label class="field-label">المقاسات (S,M,L,XL)</label>
+              <input class="input" name="sizes" placeholder="S,M,L,XL" />
+            </div>
 
-      <div id="productsList" style="margin-top:18px;"></div>
-    </section>
+            <div class="field-group" style="grid-column:1/-1">
+              <label class="field-label">روابط الصور مفصولة بفاصلة</label>
+              <input class="input" name="images" placeholder="https://..." />
+            </div>
 
-    <!-- Orders Tab -->
-    <section id="tabOrders" class="tab-panel admin-card" style="display:none;">
-      <div id="ordersList"></div>
-    </section>
+            <label style="display:flex;align-items:center;gap:8px;grid-column:1/-1;font-weight:700;">
+              <input type="checkbox" name="is_popular" /> ضمن الأكثر مبيعاً (Popular)
+            </label>
+            <button type="submit" class="btn-primary" style="grid-column:1/-1">إضافة منتج</button>
+          </form>
+
+          <div id="productsList" style="margin-top:18px;"></div>
+        </section>
+
+        <!-- Orders Tab -->
+        <section id="tabOrders" class="tab-panel admin-card" style="display:none;">
+          <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:10px;">الطلبات الواردة</h2>
+          <div id="ordersList"></div>
+        </section>
+
+        <!-- Landing Links Tab -->
+        <section id="tabLanding" class="tab-panel admin-card" style="display:none;">
+          <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:10px;">روابط صفحات الهبوط المباشرة</h2>
+          <p style="font-size:0.86rem;color:var(--muted);margin-bottom:12px;">
+            انسخ رابط أي منتج لاستخدامه مباشرة في إعلانات Meta أو TikTok.
+          </p>
+          <div id="landingLinksList"></div>
+        </section>
+      </div>
+    </div>
   </main>
 
-  <script src="js/i18n.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/admin.js"></script>
+  <script src="js/i18n.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
+  <script src="js/admin.js?v=2"></script>
+  <script>
+    (function () {
+      const NAV_ITEMS = [
+        { tab: "tabOverview", label: "📊 نظرة عامة", sub: "إحصائيات سريعة واختصارات" },
+        { tab: "tabSettings", label: "⚙️ إعدادات المتجر", sub: "الهوية، العملة، والبانر الرئيسي" },
+        { tab: "tabCategories", label: "🗂️ الفئات", sub: "إدارة الفئات بـ 3 لغات" },
+        { tab: "tabProducts", label: "📦 المنتجات", sub: "إضافة، تمييز، وحذف المنتجات" },
+        { tab: "tabOrders", label: "🧾 الطلبات", sub: "متابعة طلبات السلة وصفحة الهبوط" },
+        { tab: "tabLanding", label: "⚡ صفحات الهبوط", sub: "روابط مباشرة لكل منتج" }
+      ];
+
+      function buildNavHTML(activeTab) {
+        const counts = {
+          tabCategories: getCategories().length,
+          tabProducts: getProducts().length,
+          tabOrders: getLocalOrders().length
+        };
+        return NAV_ITEMS.map((item) => {
+          const badge = counts[item.tab] !== undefined ? `<span class="side-badge">${counts[item.tab]}</span>` : "";
+          return `
+            <button type="button" class="side-link ${item.tab === activeTab ? "active" : ""}" data-nav-tab="${item.tab}">
+              <span>${item.label}</span>
+              ${badge}
+            </button>
+          `;
+        }).join("") + `<a href="index.html" class="side-link" style="margin-top:8px;border-top:1px solid var(--line);border-radius:0;padding-top:14px;">🛍️ معاينة المتجر</a>`;
+      }
+
+      function renderKPIs() {
+        const products = getProducts();
+        const orders = getLocalOrders();
+        const revenue = orders.reduce((s, o) => s + Number(o.total_price || 0), 0);
+        document.getElementById("kpiGrid").innerHTML = `
+          <div class="kpi-box"><div class="field-label">المنتجات</div><div class="kpi-num">${products.length}</div></div>
+          <div class="kpi-box"><div class="field-label">الطلبات</div><div class="kpi-num">${orders.length}</div></div>
+          <div class="kpi-box"><div class="field-label">الفئات</div><div class="kpi-num">${getCategories().length}</div></div>
+          <div class="kpi-box"><div class="field-label">إجمالي الطلبات</div><div class="kpi-num">${formatPrice(revenue)}</div></div>
+        `;
+      }
+
+      function renderLandingLinks() {
+        const base = location.href.replace(/admin\.html.*$/i, "");
+        const products = getProducts();
+        document.getElementById("landingLinksList").innerHTML = products.map((p) => {
+          const url = `${base}product.html?id=${p.id}`;
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);">
+              <div style="min-width:0;">
+                <div style="font-weight:700;">${pickLocalized(p, "title")}</div>
+                <div style="font-size:0.78rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${url}</div>
+              </div>
+              <button type="button" class="btn-secondary" style="height:34px;padding:0 12px;font-size:0.8rem;" data-copy-url="${url}">نسخ</button>
+            </div>
+          `;
+        }).join("");
+
+        document.querySelectorAll("[data-copy-url]").forEach((btn) => {
+          btn.onclick = () => {
+            navigator.clipboard?.writeText(btn.dataset.copyUrl);
+            showToast("تم نسخ الرابط");
+          };
+        });
+      }
+
+      function switchTab(tabId) {
+        document.querySelectorAll(".tab-panel").forEach((p) => (p.style.display = "none"));
+        const target = document.getElementById(tabId);
+        if (target) target.style.display = "block";
+        const meta = NAV_ITEMS.find((x) => x.tab === tabId);
+        if (meta) document.getElementById("activeSectionSub").textContent = meta.sub;
+        const html = buildNavHTML(tabId);
+        document.getElementById("mobileNavMount").innerHTML = html;
+        const desk = document.getElementById("desktopNavMount");
+        if (window.innerWidth >= 860) desk.style.display = "flex";
+        desk.innerHTML = html;
+        if (tabId === "tabOverview") renderKPIs();
+        if (tabId === "tabLanding") renderLandingLinks();
+        bindNavClicks();
+      }
+
+      function bindNavClicks() {
+        document.querySelectorAll("[data-nav-tab]").forEach((btn) => {
+          btn.onclick = () => {
+            switchTab(btn.dataset.navTab);
+            document.getElementById("sidebarDrawer").classList.remove("open");
+          };
+        });
+      }
+
+      document.getElementById("openSidebarBtn").onclick = () => {
+        switchTab(currentTab());
+        document.getElementById("sidebarDrawer").classList.add("open");
+      };
+      document.getElementById("closeSidebarBtn").onclick = () => {
+        document.getElementById("sidebarDrawer").classList.remove("open");
+      };
+      document.querySelectorAll("[data-jump]").forEach((btn) => {
+        btn.onclick = () => switchTab(btn.dataset.jump);
+      });
+
+      function currentTab() {
+        const visible = [...document.querySelectorAll(".tab-panel")].find((p) => p.style.display !== "none");
+        return visible ? visible.id : "tabSettings";
+      }
+
+      window.addEventListener("resize", () => {
+        document.getElementById("desktopNavMount").style.display = window.innerWidth >= 860 ? "flex" : "none";
+      });
+
+      document.addEventListener("DOMContentLoaded", () => {
+        switchTab("tabSettings");
+      });
+    })();
+  </script>
 </body>
 </html>
