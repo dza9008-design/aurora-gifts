@@ -1,1 +1,200 @@
-.
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-brand-name>Chic & Elegance</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button class="icon-btn" onclick="history.back()" aria-label="Back">‹</button>
+        <a href="index.html" class="brand">
+          <img data-brand-logo alt="Logo" style="display:none" />
+          <span data-brand-name>Chic & Elegance</span>
+        </a>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="lang-switch">
+          <button class="lang-btn" data-lang="ar">AR</button>
+          <button class="lang-btn" data-lang="fr">FR</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <button class="icon-btn" id="shareBtn" aria-label="Share">↗</button>
+        <a class="icon-btn" href="index.html" aria-label="Bag">
+          🛍️
+          <span class="badge-count" data-cart-count>0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="productView"></main>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const productId = Number(params.get("id")) || 1;
+    let selectedSize = null;
+    let qty = 1;
+    let activeImgIdx = 0;
+
+    function renderProduct() {
+      const products = getProducts();
+      const p = products.find((x) => Number(x.id) === productId) || products[0];
+      if (!p) return;
+
+      const sizes = Array.isArray(p.sizes) && p.sizes.length ? p.sizes : ["M"];
+      if (!selectedSize || !sizes.includes(selectedSize)) selectedSize = sizes[0];
+
+      const images = Array.isArray(p.images) && p.images.length ? p.images : [""];
+      const mainImg = images[activeImgIdx % images.length];
+      const title = pickLocalized(p, "title");
+      const desc = pickLocalized(p, "description");
+      const badge = pickLocalized(p, "badge");
+      const total = Number(p.price) * qty;
+
+      document.getElementById("productView").innerHTML = `
+        <section class="pdp-gallery">
+          <img src="${mainImg}" alt="${title}" class="pdp-main-img" />
+          <div class="pdp-thumbs">
+            ${images.map((src, i) => `
+              <img src="${src}" class="${i === activeImgIdx ? "active" : ""}" data-thumb="${i}" alt="" />
+            `).join("")}
+          </div>
+        </section>
+
+        <div class="badges-row">
+          ${badge ? `<span class="badge new">${badge}</span>` : ""}
+          ${p.discount_label ? `<span class="badge discount">${p.discount_label}</span>` : ""}
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+          <div>
+            <h1 style="font-size:1.35rem; font-weight:800;">${title}</h1>
+            <p style="color:var(--muted); margin-top:6px; font-size:0.92rem;">${desc}</p>
+          </div>
+          <button class="icon-btn" id="pFavBtn" style="flex-shrink:0;">♥</button>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+          <div>
+            <div style="font-size:0.82rem; color:var(--muted);">${t("selectSize")}</div>
+            <div class="size-list">
+              ${sizes.map((s) => `
+                <button type="button" class="size-btn ${s === selectedSize ? "active" : ""}" data-size="${s}">${s}</button>
+              `).join("")}
+            </div>
+          </div>
+
+          <div style="text-align:end;">
+            <div style="font-size:0.8rem; color:var(--muted);">${t("totalPrice")}</div>
+            ${p.old_price ? `<div class="price-old">${formatPrice(Number(p.old_price) * qty)}</div>` : ""}
+            <div style="font-size:1.25rem; font-weight:800;">${formatPrice(total)}</div>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+          <span style="font-weight:700;">${t("qty")}</span>
+          <div class="qty-box">
+            <button type="button" id="qtyMinus">−</button>
+            <span id="qtyVal" style="font-weight:800;">${qty}</span>
+            <button type="button" id="qtyPlus">+</button>
+          </div>
+        </div>
+
+        <div class="cta-pair">
+          <button type="button" class="btn-primary" id="orderNowBtn">⚡ ${t("orderNow")}</button>
+          <button type="button" class="btn-secondary" id="addBagBtn">🛍️ ${t("addToBag")}</button>
+        </div>
+
+        <section class="checkout-card" id="landingCheckout">
+          <h2 style="font-size:1.05rem; font-weight:800;">${t("checkoutTitle")}</h2>
+          <p style="font-size:0.85rem; color:var(--muted); margin-top:4px;">
+            ${title} — ${selectedSize} × ${qty} = <strong>${formatPrice(total)}</strong>
+          </p>
+          <form id="directOrderForm" class="form-grid two">
+            <input class="input" name="customer_name" required placeholder="${t("fullName")}" />
+            <input class="input" name="phone" required placeholder="${t("phone")}" />
+            <input class="input" name="wilaya" required placeholder="${t("wilaya")}" />
+            <input class="input" name="commune" placeholder="${t("commune")}" />
+            <button type="submit" class="btn-primary" style="grid-column: 1 / -1;">${t("submitOrder")}</button>
+          </form>
+        </section>
+      `;
+
+      document.querySelectorAll("[data-thumb]").forEach((img) => {
+        img.onclick = () => {
+          activeImgIdx = Number(img.dataset.thumb);
+          renderProduct();
+        };
+      });
+
+      document.querySelectorAll("[data-size]").forEach((btn) => {
+        btn.onclick = () => {
+          selectedSize = btn.dataset.size;
+          renderProduct();
+        };
+      });
+
+      document.getElementById("qtyMinus").onclick = () => {
+        if (qty > 1) {
+          qty -= 1;
+          renderProduct();
+        }
+      };
+      document.getElementById("qtyPlus").onclick = () => {
+        qty += 1;
+        renderProduct();
+      });
+
+      const favBtn = document.getElementById("pFavBtn");
+      favBtn.classList.toggle("active", getFavs().includes(Number(p.id)));
+      favBtn.onclick = () => {
+        toggleFav(p.id);
+        renderProduct();
+      };
+
+      document.getElementById("addBagBtn").onclick = () => {
+        addToCart(p.id, selectedSize, qty);
+      };
+
+      document.getElementById("orderNowBtn").onclick = () => {
+        document.getElementById("landingCheckout").scrollIntoView({ behavior: "smooth" });
+      };
+
+      document.getElementById("directOrderForm").onsubmit = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        saveLocalOrder({
+          source: "landing",
+          customer_name: fd.get("customer_name"),
+          phone: fd.get("phone"),
+          wilaya: fd.get("wilaya"),
+          commune: fd.get("commune"),
+          items: [{ productId: p.id, size: selectedSize, qty, price: Number(p.price) }],
+          total_price: total
+        });
+        e.target.reset();
+        showToast(t("orderSuccess"));
+      };
+    }
+
+    document.getElementById("shareBtn").onclick = async () => {
+      try {
+        await navigator.share({ title: document.title, url: location.href });
+      } catch {
+        navigator.clipboard?.writeText(location.href);
+        showToast("Link copied");
+      }
+    };
+
+    window.addEventListener("langchange", renderProduct);
+    document.addEventListener("DOMContentLoaded", renderProduct);
+  </script>
+</body>
+</html>
