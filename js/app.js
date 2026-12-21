@@ -298,7 +298,6 @@ function getDeliveryApiConfig() {
   return {
     provider: "ecotrack",
     baseUrl: "https://api.ecotrack.dz",
-    apiToken: "",
     hubId: "",
     autoSyncOrders: false,
     enabled: false,
@@ -349,6 +348,67 @@ function injectPixelsOnce() {
     s.textContent = `!function(w,d,t){w.TiktokAnalyticsObject=t;var ttq=w[t]=w[t]||[];ttq.methods=["page","track","identify","instances","debug","on","off","once","ready","alias","group","enableCookie","disableCookie"];ttq.setAndDefer=function(t,e){t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}};for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e};ttq.load=function(e,n){var i="https://analytics.tiktok.com/i18n/pixel/events.js";ttq._i=ttq._i||{};ttq._i[e]=[];ttq._i[e]._u=i;ttq._t=ttq._t||{};ttq._t[e]=+new Date;var o=d.createElement("script");o.type="text/javascript";o.async=!0;o.src=i+"?sdkid="+e+"&lib="+t;var a=d.getElementsByTagName("script")[0];a.parentNode.insertBefore(o,a)};ttq.load('${String(px.tiktokPixelId).replace(/'/g, "")}');ttq.page();}(window,document,'ttq');`;
     document.head.appendChild(s);
   }
+}
+
+async function sendOrderToDeliveryApi(order) {
+  const cfg = getDeliveryApiConfig();
+  const res = await fetch("/api/delivery", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "send",
+      provider: cfg.provider || "ecotrack",
+      hubId: cfg.hubId || "",
+      order
+    })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || "تعذر إرسال الطلب إلى شركة التوصيل");
+  }
+  return data;
+}
+
+async function syncOrdersFromDeliveryApi() {
+  const cfg = getDeliveryApiConfig();
+  const orders = getLocalOrders();
+  let updated = 0;
+  let synced = 0;
+
+  if (cfg.autoSyncOrders) {
+    for (const o of orders) {
+      if (o.status === "confirmed" && !o.sent_to_delivery) {
+        const sent = await sendOrderToDeliveryApi(o);
+        o.sent_to_delivery = true;
+        o.tracking_code = sent.tracking_code;
+        o.status = "shipped";
+        o.delivery_synced_at = new Date().toISOString();
+        synced += 1;
+      }
+    }
+  }
+
+  const res = await fetch("/api/delivery", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "track", provider: cfg.provider || "ecotrack" })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.ok && Array.isArray(data.orders)) {
+    const byRef = new Map(data.orders.map((x) => [String(x.reference), x]));
+    for (const o of orders) {
+      const remote = byRef.get(String(o.id));
+      if (remote && remote.status && o.status !== remote.status) {
+        o.status = remote.status;
+        if (remote.tracking_code) o.tracking_code = remote.tracking_code;
+        o.delivery_synced_at = new Date().toISOString();
+        updated += 1;
+      }
+    }
+  }
+
+  writeStore(STORE_KEYS.orders, orders);
+  return { updated, synced };
 }
 
 function formatPrice(amount) {
