@@ -12,7 +12,8 @@ const EXTRA_KEYS = {
   shipping: "store_shipping_v1",
   pixels: "store_pixels_v1",
   addons: "store_addons_v1",
-  abandoned: "store_abandoned_v1"
+  abandoned: "store_abandoned_v1",
+  deliveryApi: "store_delivery_api_v1"
 };
 
 const DEFAULT_SETTINGS = {
@@ -290,6 +291,19 @@ function getAddonsConfig() {
     codConfirmPopup: true,
     freeDeliveryBadge: false,
     ...readStore(EXTRA_KEYS.addons, {})
+  };
+}
+
+function getDeliveryApiConfig() {
+  return {
+    provider: "ecotrack",
+    baseUrl: "https://api.ecotrack.dz",
+    apiToken: "",
+    hubId: "",
+    autoSyncOrders: false,
+    enabled: false,
+    lastTestedAt: "",
+    ...readStore(EXTRA_KEYS.deliveryApi, {})
   };
 }
 
