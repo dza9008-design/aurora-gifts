@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Admin — Chic & Elegance</title>
-  <link rel="stylesheet" href="css/style.css?v=6" />
+  <link rel="stylesheet" href="css/style.css?v=7" />
   <style>
     :root {
       --adm-bg: #f5f6f8;
@@ -318,7 +318,7 @@
           <div id="ordersRenderList"></div>
         </section>
 
-        <!-- 5. باقي الأقسام -->
+        <!-- 5. تخصيص المتجر -->
         <section id="secTheme" class="adm-sec panel" style="display:none;">
           <h2 class="panel-title" style="margin-bottom:12px;">تخصيص المتجر</h2>
           <form id="themeForm" class="form-grid two">
@@ -331,18 +331,82 @@
           </form>
         </section>
 
+        <!-- 6. السلات المتروكة -->
         <section id="secAbandoned" class="adm-sec panel" style="display:none;">
           <h2 class="panel-title" style="margin-bottom:12px;">السلات المتروكة</h2>
           <div id="abandonedList"></div>
         </section>
 
+        <!-- 7. العملاء -->
         <section id="secCustomers" class="adm-sec panel" style="display:none;">
           <h2 class="panel-title" style="margin-bottom:12px;">العملاء</h2>
           <div id="customersList"></div>
         </section>
 
+        <!-- 8. إعدادات التوصيل + ربط API التوصيل -->
         <section id="secShipping" class="adm-sec panel" style="display:none;">
-          <h2 class="panel-title" style="margin-bottom:12px;">إعدادات التوصيل</h2>
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">🚚 إعدادات التوصيل</h2>
+              <div class="panel-sub">تحكم في أسعار الولايات وربط شركة التوصيل عبر API</div>
+            </div>
+            <button type="button" class="btn-primary" id="toggleDeliveryApiBtn" style="height:40px;padding:0 16px;font-size:0.86rem;">
+              🔗 ربط API التوصيل
+            </button>
+          </div>
+
+          <div id="deliveryApiPanel" style="display:none;border:1.5px solid var(--adm-ink);border-radius:18px;padding:16px;margin-bottom:16px;background:#fafbfc;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+              <div>
+                <strong style="font-size:0.98rem;">ربط بوابة التوصيل (API)</strong>
+                <div id="deliveryApiStatusText" style="font-size:0.8rem;color:var(--adm-muted);margin-top:2px;">غير متصل</div>
+              </div>
+              <span class="status-pill hidden" id="deliveryApiBadge">معطّل</span>
+            </div>
+
+            <form id="deliveryApiForm" class="form-grid two">
+              <div class="field-group">
+                <label class="field-label">شركة التوصيل</label>
+                <select class="input" name="provider" id="apiProviderSelect">
+                  <option value="ecotrack">ECOTRACK</option>
+                  <option value="yalidine">Yalidine</option>
+                  <option value="zr_express">ZR Express</option>
+                  <option value="custom">مخصص (Custom REST API)</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">رابط الـ API (Base URL)</label>
+                <input class="input" name="baseUrl" dir="ltr" placeholder="https://api.ecotrack.dz" required />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">API Token / Key</label>
+                <input class="input" type="password" name="apiToken" dir="ltr" placeholder="Bearer ..." />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">معرف المركز / Hub ID</label>
+                <input class="input" name="hubId" dir="ltr" placeholder="مثال: 48" />
+              </div>
+
+              <label class="switch-row" style="grid-column:1/-1;">
+                <span>تفعيل الربط مع شركة التوصيل</span>
+                <input type="checkbox" name="enabled" />
+              </label>
+
+              <label class="switch-row" style="grid-column:1/-1;">
+                <span>إرسال الطلبات المؤكدة تلقائياً إلى API</span>
+                <input type="checkbox" name="autoSyncOrders" />
+              </label>
+
+              <div class="toolbar-row" style="grid-column:1/-1;">
+                <button type="submit" class="btn-primary" style="flex:1;">حفظ إعدادات API</button>
+                <button type="button" class="btn-secondary" id="testDeliveryApiBtn" style="height:46px;padding:0 16px;">اختبار الاتصال</button>
+              </div>
+            </form>
+          </div>
+
           <form id="shippingForm" class="form-grid two">
             <div class="field-group"><label class="field-label">سعر المنزل الافتراضي</label><input class="input" type="number" name="defaultHomeFee" /></div>
             <div class="field-group"><label class="field-label">سعر المكتب الافتراضي</label><input class="input" type="number" name="defaultOfficeFee" /></div>
@@ -353,11 +417,13 @@
           </form>
         </section>
 
+        <!-- 9. صفحات الهبوط -->
         <section id="secLanding" class="adm-sec panel" style="display:none;">
           <h2 class="panel-title" style="margin-bottom:12px;">صفحات الهبوط</h2>
           <div id="landingLinksBox"></div>
         </section>
 
+        <!-- 10. إعدادات البكسل -->
         <section id="secPixels" class="adm-sec panel" style="display:none;">
           <h2 class="panel-title" style="margin-bottom:12px;">إعدادات البكسل</h2>
           <form id="pixelsForm" class="form-grid two">
@@ -369,6 +435,7 @@
           </form>
         </section>
 
+        <!-- 11. الإضافات -->
         <section id="secAddons" class="adm-sec panel" style="display:none;">
           <h2 class="panel-title" style="margin-bottom:12px;">الإضافات</h2>
           <form id="addonsForm" class="form-grid">
@@ -380,6 +447,7 @@
           </form>
         </section>
 
+        <!-- 12. الإعدادات العامة -->
         <section id="secSettings" class="adm-sec panel" style="display:none;">
           <h2 class="panel-title" style="margin-bottom:12px;">الإعدادات العامة</h2>
           <form id="settingsForm" class="form-grid two">
@@ -416,7 +484,7 @@
     </div>
   </div>
 
-  <!-- Product Modal (Full Rich Editor + Media + Pricing/SKU/Weight + Variants + Bundles + Categories) -->
+  <!-- Product Modal -->
   <div class="modal-backdrop" id="prodModal">
     <div class="modal-card" style="width:min(700px,100%);padding:0;overflow:hidden;display:flex;flex-direction:column;max-height:92vh;">
       <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--adm-line);background:#fff;position:sticky;top:0;z-index:5;">
@@ -565,12 +633,19 @@
     </div>
   </div>
 
-  <script src="js/i18n.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/i18n.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
   <script>
     (function () {
       const ADS_KEY = "store_ads_spend_v1";
       const SUB_ONLY_KEY = "store_subcats_only_v1";
+      const PROVIDER_URLS = {
+        ecotrack: "https://api.ecotrack.dz",
+        yalidine: "https://api.yalidine.app/v1",
+        zr_express: "https://procolis.com/api_v1",
+        custom: ""
+      };
+
       let activeSec = "secDashboard";
       let openGroups = { theme: true, shipping: false, settings: false };
       let period = "7d";
@@ -624,7 +699,7 @@
           ${row("secAbandoned", "🛍️", "السلات المتروكة", ab.length)}
           ${row("secCustomers", "👥", "العملاء", new Set(orders.map((o) => o.phone)).size)}
           <button type="button" class="nav-row" data-grp="shipping"><span class="nav-main"><span>🚚</span><span>إعدادات التوصيل</span></span><span>${openGroups.shipping ? "▾" : "▸"}</span></button>
-          <div class="nav-sub ${openGroups.shipping ? "open" : ""}">${row("secShipping", "🗺️", "أسعار الولايات")}</div>
+          <div class="nav-sub ${openGroups.shipping ? "open" : ""}">${row("secShipping", "🗺️", "أسعار الولايات و API")}</div>
           ${row("secPixels", "📡", "إعدادات البكسل")}
           ${row("secAddons", "🧩", "الإضافات", null, `<span class="pill-tag" style="margin-inline-end:6px;">جديد</span>`)}
           <button type="button" class="nav-row" data-grp="settings"><span class="nav-main"><span>⚙️</span><span>الإعدادات</span></span><span>${openGroups.settings ? "▾" : "▸"}</span></button>
@@ -979,6 +1054,23 @@
           </div>
         `).join("");
 
+        const apiCfg = getDeliveryApiConfig();
+        const apif = document.getElementById("deliveryApiForm");
+        apif.provider.value = apiCfg.provider || "ecotrack";
+        apif.baseUrl.value = apiCfg.baseUrl || "";
+        apif.apiToken.value = apiCfg.apiToken || "";
+        apif.hubId.value = apiCfg.hubId || "";
+        apif.enabled.checked = !!apiCfg.enabled;
+        apif.autoSyncOrders.checked = !!apiCfg.autoSyncOrders;
+
+        const badge = document.getElementById("deliveryApiBadge");
+        const statusTxt = document.getElementById("deliveryApiStatusText");
+        badge.textContent = apiCfg.enabled ? "مفعّل" : "معطّل";
+        badge.classList.toggle("hidden", !apiCfg.enabled);
+        statusTxt.textContent = apiCfg.enabled
+          ? `المزود: ${apiCfg.provider}${apiCfg.lastTestedAt ? ` • آخر فحص: ${new Date(apiCfg.lastTestedAt).toLocaleTimeString()}` : ""}`
+          : "غير متصل";
+
         const px = getPixelsConfig();
         const pf = document.getElementById("pixelsForm");
         pf.metaPixelId.value = px.metaPixelId; pf.tiktokPixelId.value = px.tiktokPixelId; pf.gaId.value = px.gaId; pf.capiEnabled.checked = !!px.capiEnabled;
@@ -1037,6 +1129,47 @@
         renderDashboard(); showToast("تم حفظ مصاريف الإعلانات");
       };
 
+      // Delivery API Events
+      document.getElementById("toggleDeliveryApiBtn").onclick = () => {
+        const panel = document.getElementById("deliveryApiPanel");
+        panel.style.display = panel.style.display === "none" ? "block" : "none";
+      };
+      document.getElementById("apiProviderSelect").onchange = (e) => {
+        const url = PROVIDER_URLS[e.target.value];
+        if (url) document.querySelector('#deliveryApiForm input[name="baseUrl"]').value = url;
+      };
+      document.getElementById("deliveryApiForm").onsubmit = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const prev = getDeliveryApiConfig();
+        writeStore(EXTRA_KEYS.deliveryApi, {
+          ...prev,
+          provider: fd.get("provider"),
+          baseUrl: String(fd.get("baseUrl") || "").trim(),
+          apiToken: String(fd.get("apiToken") || "").trim(),
+          hubId: String(fd.get("hubId") || "").trim(),
+          enabled: !!fd.get("enabled"),
+          autoSyncOrders: !!fd.get("autoSyncOrders")
+        });
+        fillExtraAndSettings();
+        showToast("تم حفظ إعدادات API التوصيل");
+      };
+      document.getElementById("testDeliveryApiBtn").onclick = async () => {
+        const cfg = getDeliveryApiConfig();
+        if (!cfg.baseUrl) return showToast("أدخل رابط الـ API أولاً");
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 5000);
+          await fetch(cfg.baseUrl, { method: "GET", mode: "no-cors", signal: controller.signal });
+          clearTimeout(timer);
+          writeStore(EXTRA_KEYS.deliveryApi, { ...cfg, lastTestedAt: new Date().toISOString() });
+          fillExtraAndSettings();
+          showToast("تم الوصول إلى خادم التوصيل (تحقق من التوكن عند الربط الفعلي)");
+        } catch {
+          showToast("تعذر الوصول للرابط أو انتهت المهلة");
+        }
+      };
+
       // Categories
       document.getElementById("openCatModalBtn").onclick = () => openCatModal();
       document.getElementById("closeCatModal").onclick = () => document.getElementById("catModal").classList.remove("open");
@@ -1052,7 +1185,7 @@
         renderCategoriesSection(); renderSidebars(); showToast("تم حفظ الفئة");
       };
 
-      // Products + Rich Editor + Media + Variants + Bundles
+      // Products
       document.getElementById("openProdModalBtn").onclick = () => openProdModal();
       document.getElementById("closeProdModal").onclick = () => document.getElementById("prodModal").classList.remove("open");
       document.getElementById("prodGuideBtn").onclick = () => showToast("يمكنك رفع الصور مباشرة أو لصق روابطها مع إضافة المتغيرات والعروض");
@@ -1146,7 +1279,11 @@
         const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
         const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "orders.csv"; a.click();
       };
-      document.getElementById("scanParcelsBtn").onclick = () => showToast("جاهز لمسح الطرود عند ربط شركة التوصيل");
+      document.getElementById("scanParcelsBtn").onclick = () => {
+        const apiCfg = getDeliveryApiConfig();
+        if (!apiCfg.enabled) return showToast("فعّل ربط API التوصيل أولاً من إعدادات التوصيل");
+        showToast(`جاري التحضير لمزامنة الطرود عبر ${apiCfg.provider}`);
+      };
       document.getElementById("orderDisplayBtn").onclick = () => document.getElementById("toggleOrderFiltersBtn").click();
       document.getElementById("toggleOrderFiltersBtn").onclick = () => { const b = document.getElementById("orderFiltersBar"); b.style.display = b.style.display === "none" ? "block" : "none"; };
       document.getElementById("tabOrdersNormal").onclick = () => { orderTab = "normal"; document.getElementById("tabOrdersNormal").classList.add("active"); document.getElementById("tabOrdersSpam").classList.remove("active"); renderOrdersSection(); };
