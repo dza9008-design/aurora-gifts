@@ -311,7 +311,8 @@
               <option value="all">جميع الحالات</option>
               <option value="pending">قيد التأكيد</option>
               <option value="confirmed">مؤكد</option>
-              <option value="shipped">تم الشحن / التسليم</option>
+              <option value="shipped">تم الشحن</option>
+              <option value="delivered">تم التوصيل / تم الاستلام</option>
               <option value="cancelled">ملغي</option>
             </select>
           </div>
@@ -380,14 +381,13 @@
                 <input class="input" name="baseUrl" dir="ltr" placeholder="https://api.ecotrack.dz" required />
               </div>
 
-              <div class="field-group">
-                <label class="field-label">API Token / Key</label>
-                <input class="input" type="password" name="apiToken" dir="ltr" placeholder="Bearer ..." />
-              </div>
-
-              <div class="field-group">
+              <div class="field-group" style="grid-column:1/-1;">
                 <label class="field-label">معرف المركز / Hub ID</label>
                 <input class="input" name="hubId" dir="ltr" placeholder="مثال: 48" />
+              </div>
+
+              <div style="grid-column:1/-1;font-size:0.8rem;color:var(--adm-muted);background:#fff;border:1px dashed var(--adm-line);border-radius:12px;padding:10px 12px;">
+                يُحفظ رمز التوكن (<code>DELIVERY_API_TOKEN</code>) في متغيرات البيئة السرية على Cloudflare Pages فقط، ويرسل المتجر الطلبات عبر <code>/api/delivery</code> دون كشفه.
               </div>
 
               <label class="switch-row" style="grid-column:1/-1;">
@@ -723,12 +723,12 @@
         const orders = period === "all" ? all : all.filter((o) => now - new Date(o.created_at || now).getTime() <= ({ today: day, yesterday: day * 2, "7d": day * 7, "30d": day * 30 }[period] || day * 7));
         const ads = Number(localStorage.getItem(ADS_KEY) || 0);
         const rev = orders.reduce((s, o) => s + Number(o.total_price || 0), 0);
-        const delivered = orders.filter((o) => o.status === "shipped").length;
+        const delivered = orders.filter((o) => o.status === "delivered").length;
 
         document.getElementById("dashKpis").innerHTML = `
           <div class="kpi-card"><div class="kpi-label">💰 الإيرادات</div><div class="kpi-val">${formatPrice(rev)}</div></div>
           <div class="kpi-card"><div class="kpi-label">🛒 الطلبات</div><div class="kpi-val">${orders.length}</div></div>
-          <div class="kpi-card"><div class="kpi-label">🚚 تم التسليم</div><div class="kpi-val">${delivered}</div></div>
+          <div class="kpi-card"><div class="kpi-label">🚚 تم التوصيل / الاستلام</div><div class="kpi-val">${delivered}</div></div>
           <div class="kpi-card"><div class="kpi-label">📈 صافي الربح</div><div class="kpi-val">${formatPrice(rev - ads)}</div></div>
         `;
         document.getElementById("dashRecentOrders").innerHTML = orders.length
@@ -994,7 +994,7 @@
         const st = document.getElementById("orderStatusFilter").value;
         let list = orderTab === "spam" ? spam : normal;
         if (st !== "all") list = list.filter((o) => o.status === st);
-        if (q) list = list.filter((o) => [o.id, o.customer_name, o.phone, o.wilaya].some((v) => String(v || "").toLowerCase().includes(q)));
+        if (q) list = list.filter((o) => [o.id, o.customer_name, o.phone, o.wilaya, o.tracking_code].some((v) => String(v || "").toLowerCase().includes(q)));
 
         const wrap = document.getElementById("ordersRenderList");
         if (!list.length) {
@@ -1009,12 +1009,15 @@
             </div>
             <div style="font-size:0.84rem;color:var(--adm-muted);">${o.phone} • ${o.wilaya}</div>
             <div class="toolbar-row">
-              <select class="input" style="max-width:190px;padding:7px 10px;" data-ostatus="${o.id}">
+              <select class="input" style="max-width:210px;padding:7px 10px;" data-ostatus="${o.id}">
                 <option value="pending" ${o.status === "pending" ? "selected" : ""}>قيد التأكيد</option>
                 <option value="confirmed" ${o.status === "confirmed" ? "selected" : ""}>مؤكد</option>
-                <option value="shipped" ${o.status === "shipped" ? "selected" : ""}>تم الشحن / التسليم</option>
+                <option value="shipped" ${o.status === "shipped" ? "selected" : ""}>تم الشحن</option>
+                <option value="delivered" ${o.status === "delivered" ? "selected" : ""}>تم التوصيل / تم الاستلام</option>
                 <option value="cancelled" ${o.status === "cancelled" ? "selected" : ""}>ملغي</option>
               </select>
+              ${o.status === "confirmed" ? `<button type="button" class="btn-primary" style="height:36px;padding:0 14px;font-size:0.82rem;" data-send-delivery="${o.id}">🚚 إرسال إلى شركة التوصيل</button>` : ""}
+              ${o.tracking_code ? `<span class="status-pill">تتبع: ${o.tracking_code}</span>` : ""}
               <button class="btn-secondary" style="height:36px;padding:0 12px;" data-spam="${o.id}">${o.is_spam ? "استعادة" : "مزعج"}</button>
             </div>
           </div>
@@ -1022,8 +1025,38 @@
 
         wrap.querySelectorAll("[data-ostatus]").forEach((sel) => (sel.onchange = () => {
           writeStore(STORE_KEYS.orders, getLocalOrders().map((o) => Number(o.id) === Number(sel.dataset.ostatus) ? { ...o, status: sel.value } : o));
+          renderOrdersSection();
+          renderDashboard();
           showToast("تم تحديث حالة الطلب");
         }));
+
+        wrap.querySelectorAll("[data-send-delivery]").forEach((btn) => {
+          btn.onclick = async () => {
+            const id = Number(btn.dataset.sendDelivery);
+            const target = getLocalOrders().find((o) => Number(o.id) === id);
+            if (!target) return;
+            btn.disabled = true;
+            btn.textContent = "جاري الإرسال...";
+            try {
+              const sent = await sendOrderToDeliveryApi(target);
+              writeStore(STORE_KEYS.orders, getLocalOrders().map((o) => Number(o.id) === id ? {
+                ...o,
+                sent_to_delivery: true,
+                tracking_code: sent.tracking_code,
+                status: sent.remote_status || "shipped",
+                delivery_synced_at: new Date().toISOString()
+              } : o));
+              renderOrdersSection();
+              renderDashboard();
+              showToast(`تم إرسال الطلب (${sent.tracking_code})`);
+            } catch (err) {
+              btn.disabled = false;
+              btn.textContent = "🚚 إرسال إلى شركة التوصيل";
+              showToast(err.message || "تعذر الإرسال إلى شركة التوصيل");
+            }
+          };
+        });
+
         wrap.querySelectorAll("[data-spam]").forEach((b) => (b.onclick = () => {
           writeStore(STORE_KEYS.orders, getLocalOrders().map((o) => Number(o.id) === Number(b.dataset.spam) ? { ...o, is_spam: !o.is_spam } : o));
           renderOrdersSection();
@@ -1058,7 +1091,6 @@
         const apif = document.getElementById("deliveryApiForm");
         apif.provider.value = apiCfg.provider || "ecotrack";
         apif.baseUrl.value = apiCfg.baseUrl || "";
-        apif.apiToken.value = apiCfg.apiToken || "";
         apif.hubId.value = apiCfg.hubId || "";
         apif.enabled.checked = !!apiCfg.enabled;
         apif.autoSyncOrders.checked = !!apiCfg.autoSyncOrders;
@@ -1138,35 +1170,52 @@
         const url = PROVIDER_URLS[e.target.value];
         if (url) document.querySelector('#deliveryApiForm input[name="baseUrl"]').value = url;
       };
-      document.getElementById("deliveryApiForm").onsubmit = (e) => {
+      document.getElementById("deliveryApiForm").onsubmit = async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
         const prev = getDeliveryApiConfig();
-        writeStore(EXTRA_KEYS.deliveryApi, {
+        const nextCfg = {
           ...prev,
           provider: fd.get("provider"),
           baseUrl: String(fd.get("baseUrl") || "").trim(),
-          apiToken: String(fd.get("apiToken") || "").trim(),
           hubId: String(fd.get("hubId") || "").trim(),
           enabled: !!fd.get("enabled"),
           autoSyncOrders: !!fd.get("autoSyncOrders")
-        });
+        };
+        delete nextCfg.apiToken;
+        writeStore(EXTRA_KEYS.deliveryApi, nextCfg);
         fillExtraAndSettings();
         showToast("تم حفظ إعدادات API التوصيل");
+
+        if (nextCfg.enabled && nextCfg.autoSyncOrders) {
+          try {
+            const syncRes = await syncOrdersFromDeliveryApi();
+            renderOrdersSection();
+            renderDashboard();
+            showToast(`تمت المزامنة: ${syncRes.synced} مرسل، ${syncRes.updated} محدّث`);
+          } catch (err) {
+            showToast(err.message || "تعذرت المزامنة التلقائية");
+          }
+        }
       };
       document.getElementById("testDeliveryApiBtn").onclick = async () => {
         const cfg = getDeliveryApiConfig();
         if (!cfg.baseUrl) return showToast("أدخل رابط الـ API أولاً");
         try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 5000);
-          await fetch(cfg.baseUrl, { method: "GET", mode: "no-cors", signal: controller.signal });
-          clearTimeout(timer);
+          const res = await fetch("/api/delivery", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "track", provider: cfg.provider || "ecotrack" })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            return showToast(data.error || "تحقق من ضبط DELIVERY_API_TOKEN على الخادم");
+          }
           writeStore(EXTRA_KEYS.deliveryApi, { ...cfg, lastTestedAt: new Date().toISOString() });
           fillExtraAndSettings();
-          showToast("تم الوصول إلى خادم التوصيل (تحقق من التوكن عند الربط الفعلي)");
+          showToast("تم التحقق من الاتصال عبر الخادم بنجاح");
         } catch {
-          showToast("تعذر الوصول للرابط أو انتهت المهلة");
+          showToast("تعذر الوصول إلى /api/delivery");
         }
       };
 
@@ -1274,15 +1323,23 @@
         renderOrdersSection(); renderSidebars(); showToast("تم إنشاء الطلب اليدوي");
       };
       document.getElementById("exportOrdersCsvBtn").onclick = () => {
-        const rows = [["id", "customer", "phone", "wilaya", "total", "status"], ...getLocalOrders().map((o) => [o.id, o.customer_name, o.phone, o.wilaya, o.total_price, o.status])];
+        const rows = [["id", "customer", "phone", "wilaya", "total", "status", "tracking_code"], ...getLocalOrders().map((o) => [o.id, o.customer_name, o.phone, o.wilaya, o.total_price, o.status, o.tracking_code || ""])];
         const csv = rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
         const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
         const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "orders.csv"; a.click();
       };
-      document.getElementById("scanParcelsBtn").onclick = () => {
+      document.getElementById("scanParcelsBtn").onclick = async () => {
         const apiCfg = getDeliveryApiConfig();
         if (!apiCfg.enabled) return showToast("فعّل ربط API التوصيل أولاً من إعدادات التوصيل");
-        showToast(`جاري التحضير لمزامنة الطرود عبر ${apiCfg.provider}`);
+        showToast(`جاري مزامنة الطرود عبر ${apiCfg.provider}...`);
+        try {
+          const res = await syncOrdersFromDeliveryApi();
+          renderOrdersSection();
+          renderDashboard();
+          showToast(`اكتملت المزامنة: ${res.synced} مرسل، ${res.updated} محدّث`);
+        } catch (err) {
+          showToast(err.message || "تعذرت مزامنة الطرود");
+        }
       };
       document.getElementById("orderDisplayBtn").onclick = () => document.getElementById("toggleOrderFiltersBtn").click();
       document.getElementById("toggleOrderFiltersBtn").onclick = () => { const b = document.getElementById("orderFiltersBar"); b.style.display = b.style.display === "none" ? "block" : "none"; };
